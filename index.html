@@ -68,6 +68,12 @@ button,select,input{
     margin:3px auto;
     border:4px solid;
     box-sizing:border-box;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:10px;
+    line-height:1;
+    font-weight:bold;
 }
 .solid{
     width:20px;
@@ -258,6 +264,7 @@ let ties=0;
 let balance=10000;
 let startBalance=10000;
 let history=[];
+let bigRoadPoints=[];
 
 function newShoe(){
     shoe=[];
@@ -278,6 +285,7 @@ function newShoe(){
     bankerWins=0;
     ties=0;
     history=[];
+    bigRoadPoints=[];
 
     document.getElementById("result").innerHTML="新靴牌已准备";
     document.getElementById("cards").innerHTML="闲家：-<br>庄家：-";
@@ -399,6 +407,14 @@ function playHand(withBet){
         settleBet(betSide,betAmount,winner);
     }
     history.push(winner);
+    const winningTotal=winner==="player" ? playerTotal : bankerTotal;
+    const fourCardPoint=
+        winner!=="tie" &&
+        player.length+banker.length===4 &&
+        (winningTotal===8 || winningTotal===9)
+            ? winningTotal
+            : null;
+    bigRoadPoints.push(fourCardPoint);
 
     document.getElementById("cards").innerHTML=
         "闲家："+player.join(" ")+" ("+playerTotal+")<br>"+
@@ -443,10 +459,11 @@ function updateStats(){
         " | 盈利：$"+(balance-startBalance).toFixed(2);
 }
 
-function makeCircle(type){
-    if(type==="banker") return '<div class="circle red"></div>';
-    if(type==="player") return '<div class="circle blue"></div>';
-    return '<div class="circle green"></div>';
+function makeCircle(type,point=null){
+    const label=point===8 || point===9 ? point : "";
+    if(type==="banker") return '<div class="circle red">'+label+'</div>';
+    if(type==="player") return '<div class="circle blue">'+label+'</div>';
+    return '<div class="circle green">'+label+'</div>';
 }
 
 function makeSolid(type){
@@ -592,7 +609,8 @@ function buildBigRoadData(sourceHistory=history){
     let lastMain=null;
     let used={};
 
-    for(let r of sourceHistory){
+    for(let i=0;i<sourceHistory.length;i++){
+        let r=sourceHistory[i];
         if(r==="tie"){
             if(cells.length>0){
                 cells[cells.length-1].tie=true;
@@ -616,7 +634,8 @@ function buildBigRoadData(sourceHistory=history){
             result:r,
             row:row,
             col:col,
-            tie:false
+            tie:false,
+            point:bigRoadPoints[i] || null
         });
 
         used[col+","+row]=true;
@@ -636,7 +655,7 @@ function drawBigRoad(cells){
             let item=cells.find(x=>x.col===c && x.row===r);
             if(item){
                 let tieMark=item.tie ? '<span class="tieMark">/</span>' : '';
-                html+='<div class="cell">'+makeCircle(item.result)+tieMark+'</div>';
+                html+='<div class="cell">'+makeCircle(item.result,item.point)+tieMark+'</div>';
             }else{
                 html+='<div class="cell"></div>';
             }
